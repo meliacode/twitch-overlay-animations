@@ -4,7 +4,7 @@ A collection of transparent, standalone HTML animations for [OBS Studio](https:/
 
 No build step is required for the animations themselves. Each source lives in its own folder, keeps its editable settings in a `CONFIG` object, and includes a matching configuration reference.
 
-[Open the live animation demo](https://meliacode.github.io/twitch-trigger-overlay-animations/).
+[Open the live animation demo](https://meliacode.github.io/twitch-overlay-animations/).
 
 ## Animations
 
