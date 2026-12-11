@@ -47,7 +47,6 @@
       const LOCAL_CONFIG = {};
 
       const TWITCH = {
-        enabled: false,
         channel: "your_twitch_channel",
         command: "!pewpew",
         globalCooldown: 500,
@@ -239,9 +238,10 @@
 
       window.addEventListener("resize", resize);
 
-      if (location.search.includes("preview")) triggerPewPew();
+      const params = new URLSearchParams(location.search);
+      if (params.has("preview")) triggerPewPew();
 
-      if (TWITCH.enabled) {
+      if (!params.has("queue") && !params.has("preview")) {
         ComfyJS.onCommand = (_, command, _message, _flags, extra) => {
           if (`!${command}`.toLowerCase() !== TWITCH.command.toLowerCase())
             return;

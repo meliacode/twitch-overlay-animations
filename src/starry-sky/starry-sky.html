@@ -46,7 +46,6 @@
       const LOCAL_CONFIG = {};
 
       const TWITCH = {
-        enabled: false,
         channel: "your_twitch_channel",
         command: "!starry-sky",
         globalCooldown: 500,
@@ -187,9 +186,10 @@
       // 3. CALLBACK (COMFYJS)
       // ==========================================
 
-      if (location.search.includes("preview")) triggerStarrySky();
+      const params = new URLSearchParams(location.search);
+      if (params.has("preview")) triggerStarrySky();
 
-      if (TWITCH.enabled) {
+      if (!params.has("queue") && !params.has("preview")) {
         ComfyJS.onCommand = (_user, command, _message, _flags, extra) => {
           if (`!${command}`.toLowerCase() !== TWITCH.command.toLowerCase())
             return;

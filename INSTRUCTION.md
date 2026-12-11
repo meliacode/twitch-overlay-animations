@@ -74,7 +74,6 @@ const CONFIG = {
 };
 
 const TWITCH = {
-  enabled: false,
   channel: "your_twitch_channel",
   command: "!star-shower",
   globalCooldown: 500,
@@ -86,7 +85,7 @@ const TWITCH = {
 
 `TWITCH` is required for chat-triggered sources:
 
-- Start with `enabled: false` and `channel: "your_twitch_channel"`.
+- Use `channel: "your_twitch_channel"`; the source connects automatically.
 - Give the source a unique `!` command. Prefer one derived from the folder name, unless a short project command is clearer.
 - Keep `globalCooldown` and `userCooldown` in milliseconds. The global cooldown spaces animations apart, while the user cooldown prevents one person from spamming the same command.
 - Never commit a channel login, OAuth token, password, or other secret.
@@ -95,9 +94,10 @@ const TWITCH = {
 Use this callback pattern, replacing `play` with the animation's trigger function if needed:
 
 ```js
-if (location.search.includes("preview")) triggerShower();
+const params = new URLSearchParams(location.search);
+if (params.has("preview")) triggerShower();
 
-if (TWITCH.enabled) {
+if (!params.has("queue") && !params.has("preview")) {
   ComfyJS.onCommand = (_, command, _message, _flags, extra) => {
     if (`!${command}`.toLowerCase() !== TWITCH.command.toLowerCase()) return;
     if (
@@ -129,7 +129,6 @@ A short description of the effect.
 
 ```js
 const TWITCH = {
-  enabled: false,
   channel: "your_twitch_channel",
   command: "!star-shower",
   globalCooldown: 500,

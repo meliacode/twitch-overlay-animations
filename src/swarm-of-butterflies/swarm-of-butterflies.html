@@ -146,7 +146,7 @@
       // ==========================================
 
       const CONFIG = {
-        count: 200,
+        count: 100,
         maxDelay: 5,
         colors: [
           "white",
@@ -164,7 +164,6 @@
       const LOCAL_CONFIG = {};
 
       const TWITCH = {
-        enabled: false,
         channel: "your_twitch_channel",
         command: "!butterflies",
         globalCooldown: 500,
@@ -175,14 +174,19 @@
       // 2. CONSTANTS
       // ==========================================
 
+      const butterflies = [];
+      let animationFrame = 0;
+
       // ==========================================
       // 3. ANIMATION
       // ==========================================
 
+      // Select a color for a new butterfly.
       function butterflyColor() {
         return CONFIG.colors[Math.floor(Math.random() * CONFIG.colors.length)];
       }
 
+      // Create a butterfly and record its flight parameters.
       function createButterfly() {
         const container = document.createElement("div");
         const randomColor = butterflyColor();
@@ -208,37 +212,43 @@
         container.style.left = `${startX}%`;
         document.body.appendChild(container);
 
-        let startTime = null;
+        butterflies.push({
+          container,
+          scale,
+          duration,
+          delay,
+          zigzagIntensity,
+          zigzagSpeed,
+          startTime: null,
+        });
+      }
 
-        // Runs this animation step.
-        function animate(timestamp) {
-          if (!startTime) startTime = timestamp;
-          const elapsed = (timestamp - startTime) / 1000 - delay;
-
-          if (elapsed >= 0) {
-            const progress = elapsed / duration;
-
-            if (progress <= 1) {
-              const y = progress * (window.innerHeight + 120);
-              const x =
-                Math.sin(progress * Math.PI * zigzagSpeed) * zigzagIntensity;
-
-              // Fade out smoothly over the final 15% of the trajectory lifetime
-              const opacity = progress > 0.85 ? (1 - progress) * 6.6 : 1;
-
-              container.style.transform = `translate3d(${x}px, -${y}px, 0) scale(${scale})`;
-              container.style.opacity = opacity;
-
-              requestAnimationFrame(animate);
-            } else {
-              container.remove(); // Delete element from DOM once off-screen
-            }
-          } else {
-            requestAnimationFrame(animate);
+      // Advance all butterflies in a single animation frame.
+      function animateButterflies(timestamp) {
+        const viewportHeight = window.innerHeight;
+        for (let i = butterflies.length - 1; i >= 0; i--) {
+          const butterfly = butterflies[i];
+          if (butterfly.startTime === null) butterfly.startTime = timestamp;
+          const elapsed =
+            (timestamp - butterfly.startTime) / 1000 - butterfly.delay;
+          if (elapsed < 0) continue;
+          const progress = elapsed / butterfly.duration;
+          if (progress > 1) {
+            butterfly.container.remove();
+            butterflies.splice(i, 1);
+            continue;
           }
+          const y = progress * (viewportHeight + 120);
+          const x =
+            Math.sin(progress * Math.PI * butterfly.zigzagSpeed) *
+            butterfly.zigzagIntensity;
+          butterfly.container.style.transform = `translate3d(${x}px, -${y}px, 0) scale(${butterfly.scale})`;
+          butterfly.container.style.opacity =
+            progress > 0.85 ? (1 - progress) * 6.6 : 1;
         }
-
-        requestAnimationFrame(animate);
+        animationFrame = butterflies.length
+          ? requestAnimationFrame(animateButterflies)
+          : 0;
       }
 
       // Starts a new effect instance.
@@ -246,15 +256,18 @@
         for (let i = 0; i < CONFIG.count; i++) {
           createButterfly();
         }
+        if (butterflies.length && !animationFrame)
+          animationFrame = requestAnimationFrame(animateButterflies);
       }
 
       // ==========================================
       // 3. CALLBACK (COMFYJS)
       // ==========================================
 
-      if (location.search.includes("preview")) triggerButterflyShower();
+      const params = new URLSearchParams(location.search);
+      if (params.has("preview")) triggerButterflyShower();
 
-      if (TWITCH.enabled) {
+      if (!params.has("queue") && !params.has("preview")) {
         ComfyJS.onCommand = (_, command, _message, _flags, extra) => {
           if (`!${command}`.toLowerCase() !== TWITCH.command.toLowerCase())
             return;

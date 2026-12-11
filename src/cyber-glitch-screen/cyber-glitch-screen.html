@@ -225,7 +225,6 @@
       const LOCAL_CONFIG = {};
 
       const TWITCH = {
-        enabled: false,
         channel: "your_twitch_channel",
         command: "!cyber-glitch",
         globalCooldown: 500,
@@ -291,9 +290,10 @@
       // 3. CALLBACK (COMFYJS)
       // ==========================================
 
-      if (location.search.includes("preview")) triggerGlitch();
+      const params = new URLSearchParams(location.search);
+      if (params.has("preview")) triggerGlitch();
 
-      if (TWITCH.enabled) {
+      if (!params.has("queue") && !params.has("preview")) {
         ComfyJS.onCommand = (_, command, _message, _flags, extra) => {
           if (`!${command}`.toLowerCase() !== TWITCH.command.toLowerCase())
             return;

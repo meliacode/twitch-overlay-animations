@@ -47,7 +47,6 @@
       const LOCAL_CONFIG = {};
 
       const TWITCH = {
-        enabled: false,
         channel: "your_twitch_channel",
         command: "!torrential-rain",
         globalCooldown: 500,
@@ -88,6 +87,8 @@
       // ==========================================
       // 3. ANIMATION
       // ==========================================
+
+      let animationFrame = 0;
 
       class Raindrop {
         // Starts a drop with a randomized position and movement.
@@ -189,6 +190,7 @@
 
       // Starts a new rain burst from a preview or chat command.
       function triggerTorrentialRain() {
+        if (!animationFrame) animationFrame = requestAnimationFrame(render);
         createStorm(performance.now());
       }
 
@@ -212,18 +214,22 @@
 
         drawFog(now);
         drawLightning(now);
-        requestAnimationFrame(render);
+        if (storms.length) {
+          animationFrame = requestAnimationFrame(render);
+        } else {
+          animationFrame = 0;
+          lastFrame = 0;
+        }
       }
-
-      requestAnimationFrame(render);
 
       // ==========================================
       // 3. CALLBACK (COMFYJS)
       // ==========================================
 
-      if (location.search.includes("preview")) triggerTorrentialRain();
+      const params = new URLSearchParams(location.search);
+      if (params.has("preview")) triggerTorrentialRain();
 
-      if (TWITCH.enabled) {
+      if (!params.has("queue") && !params.has("preview")) {
         ComfyJS.onCommand = (_, command, _message, _flags, extra) => {
           if (`!${command}`.toLowerCase() !== TWITCH.command.toLowerCase())
             return;

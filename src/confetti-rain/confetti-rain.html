@@ -92,7 +92,6 @@
       const LOCAL_CONFIG = {};
 
       const TWITCH = {
-        enabled: false,
         channel: "your_twitch_channel",
         command: "!confetti-rain",
         globalCooldown: 500,
@@ -150,9 +149,10 @@
       // 3. CALLBACK (COMFYJS)
       // ==========================================
 
-      if (location.search.includes("preview")) triggerConfettiRain();
+      const params = new URLSearchParams(location.search);
+      if (params.has("preview")) triggerConfettiRain();
 
-      if (TWITCH.enabled) {
+      if (!params.has("queue") && !params.has("preview")) {
         ComfyJS.onCommand = (_, command, _message, _flags, extra) => {
           if (`!${command}`.toLowerCase() !== TWITCH.command.toLowerCase())
             return;

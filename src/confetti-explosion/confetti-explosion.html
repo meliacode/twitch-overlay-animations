@@ -39,8 +39,8 @@
       // ==========================================
 
       const CONFIG = {
-        centerParticles: 300,
-        sideParticles: 250,
+        centerParticles: 180,
+        sideParticles: 140,
         spread: 120,
         velocity: 50,
       };
@@ -48,7 +48,6 @@
       const LOCAL_CONFIG = {};
 
       const TWITCH = {
-        enabled: false,
         channel: "your_twitch_channel",
         command: "!confetti-explosion",
         globalCooldown: 500,
@@ -114,9 +113,10 @@
       // 3. CALLBACK (COMFYJS)
       // ==========================================
 
-      if (location.search.includes("preview")) triggerConfetti();
+      const params = new URLSearchParams(location.search);
+      if (params.has("preview")) triggerConfetti();
 
-      if (TWITCH.enabled) {
+      if (!params.has("queue") && !params.has("preview")) {
         ComfyJS.onCommand = (_, command, _message, _flags, extra) => {
           if (`!${command}`.toLowerCase() !== TWITCH.command.toLowerCase())
             return;

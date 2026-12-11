@@ -70,7 +70,6 @@
       const LOCAL_CONFIG = {};
 
       const TWITCH = {
-        enabled: false,
         channel: "your_twitch_channel",
         command: "!gifts",
         globalCooldown: 500,
@@ -97,6 +96,8 @@
       // ==========================================
       // 3. ANIMATION
       // ==========================================
+
+      let animationFrame = 0;
 
       class Gift {
         constructor() {
@@ -199,6 +200,7 @@
 
       // Starts a new effect instance.
       function triggerGiftRain() {
+        if (!animationFrame) animationFrame = requestAnimationFrame(animate);
         for (let i = 0; i < CONFIG.count; i++) {
           giftList.push(new Gift());
         }
@@ -227,18 +229,22 @@
           }
         }
 
-        requestAnimationFrame(animate);
+        if (giftList.length) {
+          animationFrame = requestAnimationFrame(animate);
+        } else {
+          animationFrame = 0;
+          lastFrameTime = 0;
+        }
       }
-
-      requestAnimationFrame(animate);
 
       // ==========================================
       // 3. CALLBACK (COMFYJS)
       // ==========================================
 
-      if (location.search.includes("preview")) triggerGiftRain();
+      const params = new URLSearchParams(location.search);
+      if (params.has("preview")) triggerGiftRain();
 
-      if (TWITCH.enabled) {
+      if (!params.has("queue") && !params.has("preview")) {
         ComfyJS.onCommand = (_, command, _message, _flags, extra) => {
           if (`!${command}`.toLowerCase() !== TWITCH.command.toLowerCase())
             return;

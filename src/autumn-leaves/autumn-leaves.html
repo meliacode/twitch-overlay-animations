@@ -74,17 +74,17 @@
         colors: ["#b84020", "#d76522", "#e59a2d", "#9e3524", "#c77a1d"],
       };
 
-      const ADVANCED_CONFIG = {
+      const LOCAL_CONFIG = {
         spread: 1000,
         windAngle: 78,
         windDrift: 130,
         sway: 35,
         minSize: 18,
         maxSize: 48,
+        maxLeaves: 300,
       };
 
       const TWITCH = {
-        enabled: false,
         channel: "your_twitch_channel",
         command: "!autumn-leaves",
         globalCooldown: 500,
@@ -96,6 +96,8 @@
       // ==========================================
 
       const stage = document.querySelector("#leaf-stage");
+      const leaves = [];
+      let animationFrame = 0;
 
       // ==========================================
       // 3. ANIMATION
@@ -110,10 +112,7 @@
       function createLeaf() {
         const leaf = document.createElement("div");
 
-        const size = randomBetween(
-          ADVANCED_CONFIG.minSize,
-          ADVANCED_CONFIG.maxSize,
-        );
+        const size = randomBetween(LOCAL_CONFIG.minSize, LOCAL_CONFIG.maxSize);
         const color =
           CONFIG.colors[Math.floor(Math.random() * CONFIG.colors.length)];
 
@@ -126,83 +125,84 @@
         return leaf;
       }
 
-      // Creates and starts one wind-driven leaf animation.
+      // Add a leaf with its own flight path to the shared animation loop.
       function releaseLeaf() {
-        const leaf = createLeaf();
-
-        const size = randomBetween(
-          ADVANCED_CONFIG.minSize,
-          ADVANCED_CONFIG.maxSize,
-        );
-        const startX = randomBetween(
-          -window.innerWidth * 0.18,
-          window.innerWidth * 0.76,
-        );
-        const startY = randomBetween(-window.innerHeight * 0.32, -24);
         const duration = CONFIG.duration * randomBetween(0.78, 1.2);
-        const delay = Math.random() * ADVANCED_CONFIG.spread;
-        const spin = randomBetween(1.6, 4.1) * (Math.random() < 0.5 ? -1 : 1);
-        const initialRotation = randomBetween(0, 360);
-        const diagonalDrift =
-          ADVANCED_CONFIG.windDrift * randomBetween(0.72, 1.22);
-        const sway = ADVANCED_CONFIG.sway * randomBetween(0.55, 1.35);
-        const flutterSpeed = randomBetween(2.4, 3.6);
-
-        let animationFrame;
-        const startedAt = performance.now() + delay;
-
-        // Updates the leaf position and removes it after its flight.
-        function animate(now) {
-          const progress = (now - startedAt) / duration;
-
-          if (progress < 0) {
-            animationFrame = requestAnimationFrame(animate);
-            return;
-          }
-
-          if (progress >= 1) {
-            leaf.remove();
-            return;
-          }
-
-          const pathAngle = (ADVANCED_CONFIG.windAngle * Math.PI) / 180;
-          const distance =
-            Math.hypot(window.innerWidth, window.innerHeight) * 1.25;
-          const x =
-            startX +
-            Math.cos(pathAngle) * distance * progress +
-            diagonalDrift * progress +
-            Math.sin(progress * Math.PI * flutterSpeed) * sway;
-          const y =
-            startY +
-            Math.sin(pathAngle) * distance * progress +
-            window.innerHeight * 2.1 * progress;
-          const rotation = initialRotation + spin * 360 * progress;
-          const opacity = Math.min(progress * 7, (1 - progress) * 7, 1);
-
-          leaf.style.opacity = opacity;
-          leaf.style.transform = `translate3d(${x}px, ${y}px, 0) rotate(${rotation}deg)`;
-
-          animationFrame = requestAnimationFrame(animate);
-        }
-
-        animationFrame = requestAnimationFrame(animate);
-
-        return () => cancelAnimationFrame(animationFrame);
+        leaves.push({
+          element: createLeaf(),
+          startX: randomBetween(
+            -window.innerWidth * 0.18,
+            window.innerWidth * 0.76,
+          ),
+          startY: randomBetween(-window.innerHeight * 0.32, -24),
+          duration,
+          startedAt: performance.now() + Math.random() * LOCAL_CONFIG.spread,
+          spin: randomBetween(1.6, 4.1) * (Math.random() < 0.5 ? -1 : 1),
+          initialRotation: randomBetween(0, 360),
+          diagonalDrift: LOCAL_CONFIG.windDrift * randomBetween(0.72, 1.22),
+          sway: LOCAL_CONFIG.sway * randomBetween(0.55, 1.35),
+          flutterSpeed: randomBetween(2.4, 3.6),
+        });
       }
 
-      // Starts a new effect instance.
+      // Update all leaves in one frame and release finished elements.
+      function animateLeaves(now) {
+        const pathAngle = (LOCAL_CONFIG.windAngle * Math.PI) / 180;
+        const distance =
+          Math.hypot(window.innerWidth, window.innerHeight) * 1.25;
+        for (let i = leaves.length - 1; i >= 0; i--) {
+          const leaf = leaves[i];
+          const progress = (now - leaf.startedAt) / leaf.duration;
+          if (progress < 0) continue;
+          if (progress >= 1) {
+            leaf.element.remove();
+            leaves.splice(i, 1);
+            continue;
+          }
+          const x =
+            leaf.startX +
+            Math.cos(pathAngle) * distance * progress +
+            leaf.diagonalDrift * progress +
+            Math.sin(progress * Math.PI * leaf.flutterSpeed) * leaf.sway;
+          const y =
+            leaf.startY +
+            Math.sin(pathAngle) * distance * progress +
+            window.innerHeight * 2.1 * progress;
+          const rotation = leaf.initialRotation + leaf.spin * 360 * progress;
+          leaf.element.style.opacity = Math.min(
+            progress * 7,
+            (1 - progress) * 7,
+            1,
+          );
+          leaf.element.style.transform = `translate3d(${x}px, ${y}px, 0) rotate(${rotation}deg)`;
+        }
+        animationFrame = leaves.length
+          ? requestAnimationFrame(animateLeaves)
+          : 0;
+      }
+
+      // Start a leaf shower while bounding the number of active leaves.
       function triggerAutumnLeaves() {
-        for (let index = 0; index < CONFIG.count; index += 1) releaseLeaf();
+        const count = Math.min(
+          Math.max(0, CONFIG.count),
+          LOCAL_CONFIG.maxLeaves,
+        );
+        while (leaves.length + count > LOCAL_CONFIG.maxLeaves) {
+          leaves.shift().element.remove();
+        }
+        for (let index = 0; index < count; index += 1) releaseLeaf();
+        if (leaves.length && !animationFrame)
+          animationFrame = requestAnimationFrame(animateLeaves);
       }
 
       // ==========================================
       // 3. CALLBACK (COMFYJS)
       // ==========================================
 
-      if (location.search.includes("preview")) triggerAutumnLeaves();
+      const params = new URLSearchParams(location.search);
+      if (params.has("preview")) triggerAutumnLeaves();
 
-      if (TWITCH.enabled) {
+      if (!params.has("queue") && !params.has("preview")) {
         ComfyJS.onCommand = (_, command, _message, _flags, extra) => {
           if (`!${command}`.toLowerCase() !== TWITCH.command.toLowerCase())
             return;

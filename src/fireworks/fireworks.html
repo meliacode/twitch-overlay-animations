@@ -38,15 +38,14 @@
       // ==========================================
 
       const CONFIG = {
-        rocketCount: 25,
+        rocketCount: 12,
         launchDelay: 150,
-        particlesPerBurst: 180,
+        particlesPerBurst: 60,
       };
 
       const LOCAL_CONFIG = {};
 
       const TWITCH = {
-        enabled: false,
         channel: "your_twitch_channel",
         command: "!fireworks",
         globalCooldown: 500,
@@ -62,6 +61,8 @@
 
       const particles = [];
       const rockets = [];
+      let animationFrame = 0;
+      let pendingLaunches = 0;
 
       // Dynamic canvas resizing to match OBS source dimensions
       function resizeCanvas() {
@@ -138,8 +139,6 @@
           ctx.globalAlpha = this.alpha;
           ctx.beginPath();
           ctx.arc(this.x, this.y, Math.random() * 2.5 + 1, 0, Math.PI * 2);
-          ctx.shadowBlur = 12;
-          ctx.shadowColor = `hsl(${this.hue}, 100%, 50%)`;
           ctx.fillStyle = `hsl(${this.hue}, 100%, 65%)`;
           ctx.fill();
           ctx.restore();
@@ -159,6 +158,8 @@
       // Starts a new effect instance.
       function triggerFireworks() {
         let rocketsLaunched = 0;
+        pendingLaunches += 1;
+        if (!animationFrame) animationFrame = requestAnimationFrame(animate);
 
         const spawnInterval = setInterval(() => {
           if (rocketsLaunched < CONFIG.rocketCount) {
@@ -166,6 +167,7 @@
             rocketsLaunched++;
           } else {
             clearInterval(spawnInterval);
+            pendingLaunches -= 1;
           }
         }, CONFIG.launchDelay);
       }
@@ -191,26 +193,30 @@
         for (let i = particles.length - 1; i >= 0; i--) {
           const p = particles[i];
           p.update();
-          p.draw();
 
-          // Remove faded-out particles
+          // Remove faded particles before drawing them.
           if (p.alpha <= 0) {
             particles.splice(i, 1);
+          } else {
+            p.draw();
           }
         }
 
-        requestAnimationFrame(animate);
+        if (pendingLaunches || rockets.length || particles.length) {
+          animationFrame = requestAnimationFrame(animate);
+        } else {
+          animationFrame = 0;
+        }
       }
-
-      animate();
 
       // ==========================================
       // 3. CALLBACK (COMFYJS)
       // ==========================================
 
-      if (location.search.includes("preview")) triggerFireworks();
+      const params = new URLSearchParams(location.search);
+      if (params.has("preview")) triggerFireworks();
 
-      if (TWITCH.enabled) {
+      if (!params.has("queue") && !params.has("preview")) {
         ComfyJS.onCommand = (_, command, _message, _flags, extra) => {
           if (`!${command}`.toLowerCase() !== TWITCH.command.toLowerCase())
             return;

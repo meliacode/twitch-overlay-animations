@@ -73,7 +73,6 @@
       const LOCAL_CONFIG = {};
 
       const TWITCH = {
-        enabled: false,
         channel: "your_twitch_channel",
         command: "!meteor-shower",
         globalCooldown: 500,
@@ -87,6 +86,7 @@
       const canvas = document.querySelector("#meteor-shower-canvas");
       const ctx = canvas.getContext("2d");
       const meteors = [];
+      let animationFrame = 0;
       const random = (minimum, maximum) =>
         Math.random() * (maximum - minimum) + minimum;
       let width = 0;
@@ -221,6 +221,8 @@
             const color =
               CONFIG.colors[index % CONFIG.colors.length] ?? "white";
             meteors.push(new Meteor(color));
+            if (!animationFrame)
+              animationFrame = requestAnimationFrame(animate);
           }, index * CONFIG.launchDelay);
         }
       }
@@ -240,18 +242,22 @@
           if (meteor.isOutside()) meteors.splice(index, 1);
         }
 
-        requestAnimationFrame(animate);
+        if (meteors.length) {
+          animationFrame = requestAnimationFrame(animate);
+        } else {
+          animationFrame = 0;
+          lastFrameTime = 0;
+        }
       }
-
-      requestAnimationFrame(animate);
 
       // ==========================================
       // 3. CALLBACK (COMFYJS)
       // ==========================================
 
-      if (location.search.includes("preview")) triggerMeteorShower();
+      const params = new URLSearchParams(location.search);
+      if (params.has("preview")) triggerMeteorShower();
 
-      if (TWITCH.enabled) {
+      if (!params.has("queue") && !params.has("preview")) {
         ComfyJS.onCommand = (_, command, _message, _flags, extra) => {
           if (`!${command}`.toLowerCase() !== TWITCH.command.toLowerCase())
             return;

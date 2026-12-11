@@ -72,7 +72,6 @@
       const LOCAL_CONFIG = {};
 
       const TWITCH = {
-        enabled: false,
         channel: "your_twitch_channel",
         command: "!spreadlove",
         globalCooldown: 500,
@@ -101,7 +100,11 @@
       // 3. ANIMATION
       // ==========================================
 
+      let animationFrame = 0;
+
+      // Adds a burst of hearts and starts rendering.
       function triggerSpreadLove() {
+        if (!animationFrame) animationFrame = requestAnimationFrame(frame);
         const now = performance.now();
         const origin = {
           x: innerWidth * (0.5 + (Math.random() - 0.5) * CONFIG.originSpread),
@@ -148,18 +151,21 @@
 
         ctx.globalAlpha = 1;
 
-        requestAnimationFrame(frame);
+        if (hearts.length) {
+          animationFrame = requestAnimationFrame(frame);
+        } else {
+          animationFrame = 0;
+        }
       }
-
-      requestAnimationFrame(frame);
 
       // ==========================================
       // 3. CALLBACK (COMFYJS)
       // ==========================================
 
-      if (location.search.includes("preview")) triggerSpreadLove();
+      const params = new URLSearchParams(location.search);
+      if (params.has("preview")) triggerSpreadLove();
 
-      if (TWITCH.enabled) {
+      if (!params.has("queue") && !params.has("preview")) {
         ComfyJS.onCommand = (_, command, _message, _flags, extra) => {
           if (`!${command}`.toLowerCase() !== TWITCH.command.toLowerCase())
             return;

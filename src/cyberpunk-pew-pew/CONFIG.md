@@ -2,11 +2,14 @@
 
 A fast arcade-style cyberpunk volley: neon laser bolts fly in from both sides, then burst into glowing impact rings and pixel sparks.
 
+To preview this animation once without Twitch, add `?preview=1` to its URL or use the local demo in `dist/`.
+
 ## Twitch configuration
+
+When using the [shared OBS queue](../../GUIDE.md#queue-several-animations-in-one-obs-source), configure the channel and command in `src/animation-queue.html`; the animation settings below still apply.
 
 ```js
 const TWITCH = {
-  enabled: false,
   channel: "your_twitch_channel",
   command: "!pewpew",
   globalCooldown: 500,

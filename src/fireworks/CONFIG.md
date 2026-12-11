@@ -2,11 +2,14 @@
 
 Colorful particle explosions burst above the stream.
 
+To preview this animation once without Twitch, add `?preview=1` to its URL or use the local demo in `dist/`.
+
 ## Twitch configuration
+
+When using the [shared OBS queue](../../GUIDE.md#queue-several-animations-in-one-obs-source), configure the channel and command in `src/animation-queue.html`; the animation settings below still apply.
 
 ```js
 const TWITCH = {
-  enabled: false,
   channel: "your_twitch_channel",
   command: "!fireworks",
   globalCooldown: 500,
@@ -20,9 +23,9 @@ const TWITCH = {
 
 | Setting             | Default value | Description                                       |
 | ------------------- | ------------- | ------------------------------------------------- |
-| `rocketCount`       | `25`          | Number of rockets launched per trigger.           |
+| `rocketCount`       | `12`          | Number of rockets launched per trigger.           |
 | `launchDelay`       | `150`         | Time between new rocket launches in milliseconds. |
-| `particlesPerBurst` | `180`         | Number of particles created by each explosion.    |
+| `particlesPerBurst` | `60`          | Number of particles created by each explosion.    |
 
 ## LOCAL_CONFIG
 

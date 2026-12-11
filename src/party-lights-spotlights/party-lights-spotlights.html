@@ -135,7 +135,6 @@
       const LOCAL_CONFIG = {};
 
       const TWITCH = {
-        enabled: false,
         channel: "your_twitch_channel",
         command: "!party-spotlights",
         globalCooldown: 500,
@@ -147,12 +146,15 @@
       // ==========================================
 
       const container = document.querySelector("#party-container");
+      let cleanupTimer = 0;
 
       // ==========================================
       // 3. ANIMATION
       // ==========================================
 
+      // Replace the active lights and restart their cleanup timer.
       function triggerParty() {
+        clearTimeout(cleanupTimer);
         container.replaceChildren();
         container.style.setProperty("--duration", `${CONFIG.duration}ms`);
 
@@ -192,16 +194,20 @@
         void container.offsetWidth;
         container.classList.add("active");
 
-        setTimeout(() => container.replaceChildren(), CONFIG.duration);
+        cleanupTimer = setTimeout(
+          () => container.replaceChildren(),
+          CONFIG.duration,
+        );
       }
 
       // ==========================================
       // 3. CALLBACK (COMFYJS)
       // ==========================================
 
-      if (location.search.includes("preview")) triggerParty();
+      const params = new URLSearchParams(location.search);
+      if (params.has("preview")) triggerParty();
 
-      if (TWITCH.enabled) {
+      if (!params.has("queue") && !params.has("preview")) {
         ComfyJS.onCommand = (_, command, _message, _flags, extra) => {
           if (`!${command}`.toLowerCase() !== TWITCH.command.toLowerCase())
             return;

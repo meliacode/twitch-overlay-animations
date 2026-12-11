@@ -2,11 +2,14 @@
 
 Four floating candles hover close together in the centre of the screen. Their wax melts slowly into drips that run down the sides, and now and then a drop falls from underneath. From time to time the flames roar up into hellfire, with licking tongues of fire, rising embers, and a dark red glow from below, as if the gates of hell had opened. Then they calm back down to a gentle flicker.
 
+To preview this animation once without Twitch, add `?preview=1` to its URL or use the local demo in `dist/`.
+
 ## Twitch configuration
+
+When using the [shared OBS queue](../../GUIDE.md#queue-several-animations-in-one-obs-source), configure the channel and command in `src/animation-queue.html`; the animation settings below still apply.
 
 ```js
 const TWITCH = {
-  enabled: false,
   channel: "your_twitch_channel",
   command: "!hellfire",
   globalCooldown: 500,

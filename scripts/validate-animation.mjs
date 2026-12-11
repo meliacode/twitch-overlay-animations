@@ -50,7 +50,10 @@ for (const id of animationIds) {
     [/pointer-events:\s*none/i, "a pointer-inert animation stage"],
     [/const\s+CONFIG\s*=/, "a CONFIG object"],
     [/const\s+TWITCH\s*=/, "a TWITCH object"],
-    [/location\.search\.includes\(\s*["']preview["']\s*\)/, "preview support"],
+    [
+      /location\.search\.includes\(\s*["']preview["']\s*\)|\.has\(\s*["']preview["']\s*\)/,
+      "preview support",
+    ],
   ];
 
   for (const [pattern, description] of requiredHtmlMarkers) {

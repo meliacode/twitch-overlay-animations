@@ -4,11 +4,14 @@ A horror-film screen tear: a jagged rip splits the stream, two pale hands push t
 
 The source plays no sound. To add a scream, trigger an audio source from the same `!scream` command elsewhere (for example in OBS or a bot) and use `appearDelay` to line the visuals up with it.
 
+To preview this animation once without Twitch, add `?preview=1` to its URL or use the local demo in `dist/`.
+
 ## Twitch configuration
+
+When using the [shared OBS queue](../../GUIDE.md#queue-several-animations-in-one-obs-source), configure the channel and command in `src/animation-queue.html`; the animation settings below still apply.
 
 ```js
 const TWITCH = {
-  enabled: false,
   channel: "your_twitch_channel",
   command: "!scream",
   globalCooldown: 500,

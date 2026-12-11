@@ -50,7 +50,6 @@
       const LOCAL_CONFIG = {};
 
       const TWITCH = {
-        enabled: false,
         channel: "your_twitch_channel",
         command: "!sakura-storm",
         globalCooldown: 500,
@@ -87,6 +86,8 @@
       // ==========================================
       // 3. ANIMATION
       // ==========================================
+
+      let animationFrame = 0;
 
       class Petal {
         constructor(index) {
@@ -210,25 +211,31 @@
           });
           if (storm.petals.length === 0) storms.splice(index, 1);
         }
-        requestAnimationFrame(render);
+        if (storms.length) {
+          animationFrame = requestAnimationFrame(render);
+        } else {
+          animationFrame = 0;
+          lastFrame = 0;
+        }
       }
 
       // Starts a new effect instance.
       function triggerSakuraPetalStorm() {
+        if (!animationFrame) animationFrame = requestAnimationFrame(render);
         createStorm(performance.now());
       }
 
       window.addEventListener("resize", resizeCanvas);
       resizeCanvas();
-      requestAnimationFrame(render);
 
       // ==========================================
       // 3. CALLBACK (COMFYJS)
       // ==========================================
 
-      if (location.search.includes("preview")) triggerSakuraPetalStorm();
+      const params = new URLSearchParams(location.search);
+      if (params.has("preview")) triggerSakuraPetalStorm();
 
-      if (TWITCH.enabled) {
+      if (!params.has("queue") && !params.has("preview")) {
         ComfyJS.onCommand = (_, command, _message, _flags, extra) => {
           if (`!${command}`.toLowerCase() !== TWITCH.command.toLowerCase())
             return;

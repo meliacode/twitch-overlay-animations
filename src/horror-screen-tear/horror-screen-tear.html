@@ -76,7 +76,6 @@
       };
 
       const TWITCH = {
-        enabled: false,
         channel: "your_twitch_channel",
         command: "!scream",
         globalCooldown: 500,
@@ -822,9 +821,10 @@
       // 3. CALLBACK (COMFYJS)
       // ==========================================
 
-      if (location.search.includes("preview")) triggerScreenTear();
+      const params = new URLSearchParams(location.search);
+      if (params.has("preview")) triggerScreenTear();
 
-      if (TWITCH.enabled) {
+      if (!params.has("queue") && !params.has("preview")) {
         ComfyJS.onCommand = (_, command, _message, _flags, extra) => {
           if (`!${command}`.toLowerCase() !== TWITCH.command.toLowerCase())
             return;

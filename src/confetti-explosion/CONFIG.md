@@ -2,11 +2,14 @@
 
 A high-energy confetti cannon burst from the center and both lower corners.
 
+To preview this animation once without Twitch, add `?preview=1` to its URL or use the local demo in `dist/`.
+
 ## Twitch configuration
+
+When using the [shared OBS queue](../../GUIDE.md#queue-several-animations-in-one-obs-source), configure the channel and command in `src/animation-queue.html`; the animation settings below still apply.
 
 ```js
 const TWITCH = {
-  enabled: false,
   channel: "your_twitch_channel",
   command: "!confetti-explosion",
   globalCooldown: 500,
@@ -20,8 +23,8 @@ const TWITCH = {
 
 | Setting           | Default value | Description                                  |
 | ----------------- | ------------- | -------------------------------------------- |
-| `centerParticles` | `300`         | Number of particles in the center burst.     |
-| `sideParticles`   | `250`         | Number of particles in each corner cannon.   |
+| `centerParticles` | `180`         | Number of particles in the center burst.     |
+| `sideParticles`   | `140`         | Number of particles in each corner cannon.   |
 | `spread`          | `120`         | Angle spread of the center burst in degrees. |
 | `velocity`        | `50`          | Starting speed of confetti particles.        |
 

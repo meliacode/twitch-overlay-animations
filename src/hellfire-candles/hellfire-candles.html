@@ -89,7 +89,6 @@
       };
 
       const TWITCH = {
-        enabled: false,
         channel: "your_twitch_channel",
         command: "!hellfire",
         globalCooldown: 500,
@@ -927,9 +926,10 @@
       // 3. CALLBACK (COMFYJS)
       // ==========================================
 
-      if (location.search.includes("preview")) triggerHellfire();
+      const params = new URLSearchParams(location.search);
+      if (params.has("preview")) triggerHellfire();
 
-      if (TWITCH.enabled) {
+      if (!params.has("queue") && !params.has("preview")) {
         ComfyJS.onCommand = (_user, command, _message, _flags, extra) => {
           if (`!${command}`.toLowerCase() !== TWITCH.command.toLowerCase())
             return;
