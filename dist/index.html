@@ -3,16 +3,13 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Twitch Trigger Overlay Animations — Demo</title>
+    <title>Twitch Overlay Animation — Preview</title>
     <link rel="stylesheet" href="demo.css" />
   </head>
   <body>
     <main class="shell">
-      <h1>Twitch Trigger Overlay Animations</h1>
-      <p>
-        Choose an animation and play it locally. Play different animations to
-        preview them together.
-      </p>
+      <h1>Twitch Overlay Animation</h1>
+      <p>Choose an animation and play it locally.</p>
 
       <div class="controls">
         <select id="animation" aria-label="Animation">
@@ -66,20 +63,20 @@
           </option>
         </select>
         <button id="play" type="button">Play animation</button>
-        <button id="clear" type="button">Clear preview</button>
       </div>
 
-      <div id="preview-stage" aria-label="Animation preview"></div>
+      <div id="preview-stage" aria-label="Animation preview">
+        <iframe id="preview-frame" title="Animation preview"></iframe>
+      </div>
     </main>
 
     <script>
       const select = document.querySelector("#animation");
-      const stage = document.querySelector("#preview-stage");
-      const maxConcurrent = 3;
-      const previewDuration = 15000;
+      const frame = document.querySelector("#preview-frame");
+      let previewRequest = 0;
 
       // Resolve server redirects before adding preview parameters.
-      async function previewUrl(path) {
+      async function previewUrl(path, play) {
         const url = new URL(path, location.href);
         if (url.protocol !== "file:") {
           try {
@@ -94,24 +91,27 @@
             // Keep the original URL if the server does not support HEAD.
           }
         }
-        url.searchParams.set("preview", "1");
+        if (play) url.searchParams.set("preview", "1");
         url.searchParams.set("queue", "1");
         return url.href;
       }
 
-      document.querySelector("#play").addEventListener("click", async () => {
-        if (stage.children.length >= maxConcurrent) {
-          stage.firstElementChild.remove();
-        }
-        const frame = document.createElement("iframe");
-        frame.title = `${select.selectedOptions[0].textContent.trim()} preview`;
-        stage.append(frame);
-        frame.src = await previewUrl(select.value);
-        setTimeout(() => frame.remove(), previewDuration);
-      });
-      document.querySelector("#clear").addEventListener("click", () => {
-        stage.replaceChildren();
-      });
+      // Keep the selected source loaded, and reload it only when requested.
+      async function loadPreview(play = false) {
+        const request = ++previewRequest;
+        const path = select.value;
+        const title = select.selectedOptions[0].textContent.trim();
+        const url = await previewUrl(path, play);
+        if (request !== previewRequest) return;
+        frame.title = `${title} preview`;
+        frame.src = url;
+      }
+
+      select.addEventListener("change", () => loadPreview());
+      document
+        .querySelector("#play")
+        .addEventListener("click", () => loadPreview(true));
+      loadPreview();
     </script>
   </body>
 </html>

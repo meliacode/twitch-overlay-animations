@@ -73,6 +73,7 @@ button {
   overflow: hidden;
   border: 1px solid #34416b;
   border-radius: 16px;
+  background: #fff;
 }
 
 #preview-stage iframe {

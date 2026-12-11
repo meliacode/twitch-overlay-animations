@@ -49,7 +49,7 @@ Read [GUIDE.md](GUIDE.md) for the OBS setup walkthrough. Read [INSTRUCTION.md](I
 
 ## Preview locally
 
-Open [`dist/index.html`](dist/index.html) in a browser and select an animation from the picker. **Play animation** adds it to the preview without Twitch. Play multiple animations to preview up to three together; **Clear preview** removes them. Preview layers are removed after 15 seconds and do not reproduce the OBS queue timing. The same source can be previewed once by adding `?preview=1` to its URL.
+Open [`dist/index.html`](dist/index.html) in a browser and select an animation from the picker. The selected source stays loaded in the preview without Twitch. **Play animation** starts or restarts it; changing the selection loads the new source. The preview does not reproduce the OBS queue timing. The same source can be previewed once by adding `?preview=1` to its URL.
 
 For a local web server, install the development dependency and run:
 

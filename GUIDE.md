@@ -30,7 +30,7 @@ Use either of these approaches:
 - Run `npm start`, open `http://localhost:3000/`, select the animation, and click **Play animation**. You can also open `dist/index.html` directly.
 - In OBS, temporarily append `?preview=1` to a URL-based source to trigger it once. For a local-file source, use the demo for this one-time preview, then restore the source to the HTML file.
 
-A URL containing `?preview=1` starts the animation once without connecting to Twitch. The queue uses the same preview mode internally, while a normal source URL connects to Twitch. The demo is a local preview only. Click **Play animation** repeatedly to layer up to three effects; each preview is removed after 15 seconds. Click **Clear preview** to remove them immediately. It does not send Twitch chat commands or reproduce the queue timing. Most effects appear when triggered; Hellfire Candles also runs automatically by default. Its `CONFIG.md` explains how to change that behavior.
+A URL containing `?preview=1` starts the animation once without connecting to Twitch. The queue uses the same preview mode internally, while a normal source URL connects to Twitch. The demo is a local preview only. The selected source stays loaded in the preview. Click **Play animation** to start or restart its effect, or choose another source from the list. It does not send Twitch chat commands or reproduce the queue timing. Most effects appear when triggered; Hellfire Candles also runs automatically by default. Its `CONFIG.md` explains how to change that behavior.
 
 ## 4. Enable a Twitch command (optional)
 
