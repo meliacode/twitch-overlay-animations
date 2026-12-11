@@ -4,22 +4,11 @@ updates:
     directory: "/"
     schedule:
       interval: monthly
-    # Disable routine version-update PRs. Security-update PRs are unaffected.
+    # Routine version updates are disabled; security updates are separate.
     open-pull-requests-limit: 0
-    groups:
-      npm-security-updates:
-        applies-to: security-updates
-        patterns:
-          - "*"
 
   - package-ecosystem: github-actions
     directory: "/"
     schedule:
       interval: monthly
-    # Disable routine version-update PRs. Security-update PRs are unaffected.
     open-pull-requests-limit: 0
-    groups:
-      actions-security-updates:
-        applies-to: security-updates
-        patterns:
-          - "*"
