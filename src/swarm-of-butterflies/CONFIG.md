@@ -1,6 +1,6 @@
 # Swarm of Butterflies
 
-A colorful swarm of butterflies flies across the screen. All butterflies share one rendering loop to reduce per-frame scheduling overhead.
+A colorful swarm of butterflies with patterned wings, varied wingbeats, and drifting flight paths rises across the screen. All butterflies share one rendering loop. Repeated triggers add butterflies up to the internal limit; the oldest are removed if necessary.
 
 To preview this animation once without Twitch, add `?preview=1` to its URL or use the local demo in `dist/`.
 
@@ -29,4 +29,14 @@ const TWITCH = {
 
 ## LOCAL_CONFIG
 
-No internal tuning values are currently exposed for this animation.
+| Setting            | Default value | Description                                          |
+| ------------------ | ------------- | ---------------------------------------------------- |
+| `minScale`         | `0.45`        | Minimum butterfly scale.                             |
+| `maxScale`         | `1.1`         | Maximum butterfly scale.                             |
+| `minFlightSeconds` | `5`           | Minimum flight duration in seconds.                  |
+| `maxFlightSeconds` | `8`           | Maximum flight duration in seconds.                  |
+| `minSway`          | `35`          | Minimum horizontal sway in pixels.                   |
+| `maxSway`          | `125`         | Maximum horizontal sway in pixels.                   |
+| `minFlapSeconds`   | `0.18`        | Minimum wingbeat half-cycle in seconds.              |
+| `maxFlapSeconds`   | `0.34`        | Maximum wingbeat half-cycle in seconds.              |
+| `maxButterflies`   | `200`         | Maximum active butterflies across repeated triggers. |

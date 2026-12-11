@@ -18,121 +18,37 @@
         font-family: sans-serif;
       }
 
-      /* Butterfly parent wrapper */
+      /* Each butterfly is a single vector with independently flapping wings. */
       .butterfly-container {
         position: absolute;
-        overflow: hidden;
-        width: 40px;
-        height: 40px;
-        bottom: -60px;
+        width: 64px;
+        height: 64px;
+        bottom: -80px;
+        opacity: 0;
         pointer-events: none;
         will-change: transform, opacity;
       }
 
-      /* Wing container implementing 3D transforms */
       .butterfly {
-        position: relative;
+        display: block;
         width: 100%;
         height: 100%;
-        transform-style: preserve-3d;
-        animation: flap 0.15s infinite alternate ease-in-out;
+        overflow: visible;
       }
 
-      /* Core wing geometry */
       .wing {
-        position: absolute;
-        border-radius: 50% 50% 0 50%;
+        transform-box: view-box;
+        transform-origin: 32px 32px;
+        animation: flap var(--flap-duration) ease-in-out infinite alternate;
+        animation-delay: var(--flap-delay);
       }
 
-      .wing.left {
-        width: 22px;
-        height: 30px;
-        left: -2px;
-        transform-origin: right center;
-      }
-
-      .wing.right {
-        width: 22px;
-        height: 30px;
-        right: -2px;
-        border-radius: 50% 50% 50% 0;
-        transform-origin: left center;
-      }
-
-      /* Bottom secondary wings */
-      .wing.bottom-left {
-        width: 16px;
-        height: 20px;
-        top: 20px;
-        left: 4px;
-        border-radius: 50%;
-        transform-origin: right top;
-      }
-
-      .wing.bottom-right {
-        width: 16px;
-        height: 20px;
-        right: 4px;
-        top: 20px;
-        border-radius: 50%;
-        transform-origin: left top;
-      }
-
-      /* Color Wings Palettes */
-      .color-yellow .wing {
-        background: radial-gradient(circle, #ffeb3b 60%, #fbc02d 100%);
-        box-shadow: 0 0 8px rgba(253, 216, 53, 0.8);
-      }
-
-      .color-pink .wing {
-        background: radial-gradient(circle, #ff8da1 60%, #e91e63 100%);
-        box-shadow: 0 0 8px rgba(233, 30, 99, 0.8);
-      }
-
-      .color-red .wing {
-        background: radial-gradient(circle, #ff8a80 60%, #f44336 100%);
-        box-shadow: 0 0 8px rgba(244, 67, 54, 0.8);
-      }
-
-      .color-purple .wing {
-        background: radial-gradient(circle, #d8b4fe 60%, #9333ea 100%);
-        box-shadow: 0 0 8px rgba(147, 51, 234, 0.8);
-      }
-
-      .color-blueDark .wing {
-        background: radial-gradient(circle, #93c5fd 60%, #1d4ed8 100%);
-        box-shadow: 0 0 8px rgba(29, 78, 216, 0.8);
-      }
-
-      .color-blueLight .wing {
-        background: radial-gradient(circle, #a5f3fc 60%, #00bcd4 100%);
-        box-shadow: 0 0 8px rgba(0, 188, 212, 0.8);
-      }
-
-      .color-green .wing {
-        background: radial-gradient(circle, #86efac 60%, #22c55e 100%);
-        box-shadow: 0 0 8px rgba(34, 197, 94, 0.8);
-      }
-
-      .color-orange .wing {
-        background: radial-gradient(circle, #fdba74 60%, #f97316 100%);
-        box-shadow: 0 0 8px rgba(249, 115, 22, 0.8);
-      }
-
-      .color-white .wing {
-        background: radial-gradient(circle, #ffffff 60%, #e0e0e0 100%);
-        box-shadow: 0 0 8px rgba(255, 255, 255, 0.9);
-      }
-
-      /*  --- ANIMATIONS KEYFRAMES --- */
-
-      /* Flapping effect using Y-axis rotation */
       @keyframes flap {
-        0% {
-          transform: rotateY(0deg);
+        from {
+          transform: scaleX(1);
         }
-        100% {
-          transform: rotateY(65deg);
+        to {
+          transform: scaleX(0.27);
         }
       }
     </style>
@@ -161,7 +77,17 @@
         ],
       };
 
-      const LOCAL_CONFIG = {};
+      const LOCAL_CONFIG = {
+        minScale: 0.45,
+        maxScale: 1.1,
+        minFlightSeconds: 5,
+        maxFlightSeconds: 8,
+        minSway: 35,
+        maxSway: 125,
+        minFlapSeconds: 0.18,
+        maxFlapSeconds: 0.34,
+        maxButterflies: 200,
+      };
 
       const TWITCH = {
         channel: "your_twitch_channel",
@@ -174,6 +100,17 @@
       // 2. CONSTANTS
       // ==========================================
 
+      const PALETTE = {
+        white: ["#f5f4f2", "#aab9c9"],
+        red: ["#ff785f", "#b92e48"],
+        pink: ["#ffb2ce", "#cf5089"],
+        purple: ["#c6a0f5", "#7144ad"],
+        blueDark: ["#70a8ed", "#3155a4"],
+        blueLight: ["#9de7e6", "#359bad"],
+        green: ["#a5dc9c", "#479273"],
+        yellow: ["#ffe68b", "#d69a3a"],
+        orange: ["#ffc078", "#d45b37"],
+      };
       const butterflies = [];
       let animationFrame = 0;
 
@@ -181,44 +118,54 @@
       // 3. ANIMATION
       // ==========================================
 
-      // Select a color for a new butterfly.
-      function butterflyColor() {
-        return CONFIG.colors[Math.floor(Math.random() * CONFIG.colors.length)];
+      // Pick a random value within a range.
+      function randomBetween(minimum, maximum) {
+        return minimum + Math.random() * (maximum - minimum);
       }
 
-      // Create a butterfly and record its flight parameters.
+      // Create a vector butterfly and record its individual flight path.
       function createButterfly() {
         const container = document.createElement("div");
-        const randomColor = butterflyColor();
-
+        const color =
+          CONFIG.colors[Math.floor(Math.random() * CONFIG.colors.length)];
+        const [light, dark] = PALETTE[color] || PALETTE.white;
         container.className = "butterfly-container";
         container.innerHTML = `
-          <div class="butterfly color-${randomColor}">
-            <div class="wing left"></div>
-            <div class="wing right"></div>
-            <div class="wing bottom-left"></div>
-            <div class="wing bottom-right"></div>
-          </div>
-        `;
-
-        // Calculate individual randomized behavior variables
-        const startX = Math.random() * 100; // Horizon positioning (0% to 100%)
-        const scale = 0.3 + Math.random() * 0.8; // Depth perception scaling
-        const duration = 4 + Math.random() * 3; // Flight travel time up the screen
-        const delay = Math.random() * CONFIG.maxDelay; // Launch staggering offset
-        const zigzagIntensity = 40 + Math.random() * 120; // Sinuous path amplitude
-        const zigzagSpeed = 2 + Math.random() * 3; // Sinuous frequency rate
-
-        container.style.left = `${startX}%`;
+          <svg class="butterfly" viewBox="0 0 64 64" aria-hidden="true">
+            <g class="wing" fill="${light}" stroke="${dark}" stroke-width="1.6" stroke-linejoin="round">
+              <path d="M31 31 C26 19 16 8 8 12 C0 17 8 31 25 34 C14 32 7 39 12 46 C17 53 27 45 31 36 Z" />
+              <path d="M33 31 C38 19 48 8 56 12 C64 17 56 31 39 34 C50 32 57 39 52 46 C47 53 37 45 33 36 Z" />
+              <path d="M13 17 C16 24 22 28 28 31 M51 17 C48 24 42 28 36 31 M15 43 L27 35 M49 43 L37 35" fill="none" stroke-width="1" opacity=".7" />
+              <circle cx="15" cy="20" r="2" fill="white" stroke="none" opacity=".8" />
+              <circle cx="49" cy="20" r="2" fill="white" stroke="none" opacity=".8" />
+            </g>
+            <g fill="none" stroke="#3e3441" stroke-width="1.3" stroke-linecap="round">
+              <path d="M31 27 Q27 19 24 19 M33 27 Q37 19 40 19" />
+            </g>
+            <ellipse cx="32" cy="33" rx="2.3" ry="9" fill="#3e3441" />
+            <circle cx="32" cy="24" r="2.1" fill="#3e3441" />
+          </svg>`;
+        container.style.left = `${randomBetween(0, 100)}%`;
+        container.style.setProperty(
+          "--flap-duration",
+          `${randomBetween(LOCAL_CONFIG.minFlapSeconds, LOCAL_CONFIG.maxFlapSeconds)}s`,
+        );
+        container.style.setProperty("--flap-delay", `${randomBetween(-1, 0)}s`);
         document.body.appendChild(container);
-
         butterflies.push({
           container,
-          scale,
-          duration,
-          delay,
-          zigzagIntensity,
-          zigzagSpeed,
+          scale: randomBetween(LOCAL_CONFIG.minScale, LOCAL_CONFIG.maxScale),
+          duration: randomBetween(
+            LOCAL_CONFIG.minFlightSeconds,
+            LOCAL_CONFIG.maxFlightSeconds,
+          ),
+          delay: Math.random() * CONFIG.maxDelay,
+          zigzagIntensity: randomBetween(
+            LOCAL_CONFIG.minSway,
+            LOCAL_CONFIG.maxSway,
+          ),
+          zigzagSpeed: randomBetween(2, 5),
+          phase: randomBetween(0, Math.PI * 2),
           startTime: null,
         });
       }
@@ -240,11 +187,19 @@
           }
           const y = progress * (viewportHeight + 120);
           const x =
-            Math.sin(progress * Math.PI * butterfly.zigzagSpeed) *
-            butterfly.zigzagIntensity;
-          butterfly.container.style.transform = `translate3d(${x}px, -${y}px, 0) scale(${butterfly.scale})`;
-          butterfly.container.style.opacity =
-            progress > 0.85 ? (1 - progress) * 6.6 : 1;
+            Math.sin(
+              progress * Math.PI * butterfly.zigzagSpeed + butterfly.phase,
+            ) * butterfly.zigzagIntensity;
+          const tilt =
+            Math.cos(
+              progress * Math.PI * butterfly.zigzagSpeed + butterfly.phase,
+            ) * 12;
+          butterfly.container.style.transform = `translate3d(${x}px, -${y}px, 0) rotate(${tilt}deg) scale(${butterfly.scale})`;
+          butterfly.container.style.opacity = Math.min(
+            1,
+            progress * 8,
+            (1 - progress) * 6.6,
+          );
         }
         animationFrame = butterflies.length
           ? requestAnimationFrame(animateButterflies)
@@ -253,7 +208,14 @@
 
       // Starts a new effect instance.
       function triggerButterflyShower() {
-        for (let i = 0; i < CONFIG.count; i++) {
+        const count = Math.min(
+          Math.max(0, CONFIG.count),
+          LOCAL_CONFIG.maxButterflies,
+        );
+        while (butterflies.length + count > LOCAL_CONFIG.maxButterflies) {
+          butterflies.shift().container.remove();
+        }
+        for (let i = 0; i < count; i++) {
           createButterfly();
         }
         if (butterflies.length && !animationFrame)
