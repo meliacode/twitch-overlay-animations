@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Snowfall</title>
+
+    <style>
+      /* Transparent background is required for OBS overlays */
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: transparent;
+        font-family: sans-serif;
+      }
+
+      /* Canvas styling for OBS overlays */
+      canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+      }
+    </style>
+
+    <script src="https://cdn.jsdelivr.net/npm/comfy.js@latest/dist/comfy.min.js"></script>
+  </head>
+  <body>
+    <canvas id="snowfall-canvas"></canvas>
+
+    <script>
+      // ==========================================
+      // 1. CONFIGURATION
+      // ==========================================
+
+      const CONFIG = {
+        duration: 8000,
+        flakeCount: 200,
+        color: "#ffffff",
+      };
+
+      const LOCAL_CONFIG = {
+        minRadius: 1.5,
+        maxRadius: 4.5,
+        minSpeed: 55,
+        maxSpeed: 150,
+        drift: 24,
+        sway: 26,
+        minOpacity: 0.45,
+        outlineColor: "rgba(65, 95, 120, 0.5)",
+        outlineWidth: 0.7,
+        fadeDuration: 1000,
+      };
+
+      const TWITCH = {
+        channel: "your_twitch_channel",
+        command: "!snowfall",
+        globalCooldown: 500,
+        userCooldown: 5000,
+      };
+
+      // ==========================================
+      // 2. CONSTANTS
+      // ==========================================
+
+      const canvas = document.getElementById("snowfall-canvas");
+      const context = canvas.getContext("2d");
+      let width = 0;
+      let height = 0;
+      let flakes = [];
+      let endsAt = 0;
+      let frameId = 0;
+      let lastFrame = 0;
+
+      // Resize the canvas backing store for crisp rendering.
+      function resizeCanvas() {
+        const pixelRatio = window.devicePixelRatio || 1;
+        width = window.innerWidth;
+        height = window.innerHeight;
+        canvas.width = Math.round(width * pixelRatio);
+        canvas.height = Math.round(height * pixelRatio);
+        context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+      }
+
+      window.addEventListener("resize", resizeCanvas);
+      resizeCanvas();
+
+      // ==========================================
+      // 3. ANIMATION
+      // ==========================================
+
+      // Pick a random value in the requested range.
+      function randomBetween(minimum, maximum) {
+        return minimum + Math.random() * (maximum - minimum);
+      }
+
+      // Create a flake with its own size, movement, and opacity.
+      function createFlake() {
+        return {
+          x: randomBetween(0, width),
+          y: randomBetween(-height * 0.15, height),
+          radius: randomBetween(LOCAL_CONFIG.minRadius, LOCAL_CONFIG.maxRadius),
+          speed: randomBetween(LOCAL_CONFIG.minSpeed, LOCAL_CONFIG.maxSpeed),
+          phase: randomBetween(0, Math.PI * 2),
+          opacity: randomBetween(LOCAL_CONFIG.minOpacity, 1),
+        };
+      }
+
+      // Restart the snowfall without accumulating particles on repeated triggers.
+      function triggerSnowfall() {
+        flakes = Array.from(
+          { length: Math.max(0, CONFIG.flakeCount) },
+          createFlake,
+        );
+        endsAt = performance.now() + Math.max(0, CONFIG.duration);
+        if (!frameId) frameId = requestAnimationFrame(render);
+      }
+
+      // Move and draw the flakes until the current snowfall ends.
+      function render(now) {
+        const delta = lastFrame ? Math.min((now - lastFrame) / 1000, 0.05) : 0;
+        lastFrame = now;
+        context.clearRect(0, 0, width, height);
+        const remaining = endsAt - now;
+        if (remaining <= 0) {
+          flakes = [];
+          frameId = 0;
+          lastFrame = 0;
+          return;
+        }
+        const fade = Math.min(1, remaining / LOCAL_CONFIG.fadeDuration);
+        context.fillStyle = CONFIG.color;
+        context.strokeStyle = LOCAL_CONFIG.outlineColor;
+        context.lineWidth = LOCAL_CONFIG.outlineWidth;
+        for (const flake of flakes) {
+          flake.y += flake.speed * delta;
+          flake.x +=
+            (LOCAL_CONFIG.drift +
+              Math.sin(now / 1000 + flake.phase) * LOCAL_CONFIG.sway) *
+            delta;
+          if (flake.y > height + flake.radius) flake.y = -flake.radius;
+          if (flake.x > width + flake.radius) flake.x = -flake.radius;
+          if (flake.x < -flake.radius) flake.x = width + flake.radius;
+          context.globalAlpha = flake.opacity * fade;
+          context.beginPath();
+          context.arc(flake.x, flake.y, flake.radius, 0, Math.PI * 2);
+          context.fill();
+          context.stroke();
+        }
+        context.globalAlpha = 1;
+        frameId = requestAnimationFrame(render);
+      }
+
+      // ==========================================
+      // 3. CALLBACK (COMFYJS)
+      // ==========================================
+
+      const params = new URLSearchParams(location.search);
+      if (params.has("preview")) triggerSnowfall();
+
+      if (!params.has("queue") && !params.has("preview")) {
+        ComfyJS.onCommand = (_, command, _message, _flags, extra) => {
+          if (`!${command}`.toLowerCase() !== TWITCH.command.toLowerCase())
+            return;
+          if (
+            extra.sinceLastCommand.any > 0 &&
+            extra.sinceLastCommand.any < TWITCH.globalCooldown
+          )
+            return;
+          if (
+            extra.sinceLastCommand.user > 0 &&
+            extra.sinceLastCommand.user < TWITCH.userCooldown
+          )
+            return;
+          triggerSnowfall();
+        };
+        ComfyJS.Init(TWITCH.channel);
+      }
+    </script>
+  </body>
+</html>
