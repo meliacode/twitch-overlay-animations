@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>OBS animation queue</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: transparent;
+      }
+      iframe {
+        position: absolute;
+        inset: 0;
+        display: block;
+        width: 100%;
+        height: 100%;
+        border: 0;
+        pointer-events: none;
+      }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/comfy.js@latest/dist/comfy.min.js"></script>
+  </head>
+  <body>
+    <script>
+      // Set the channel after choosing the animations below.
+      const TWITCH = {
+        channel: "your_twitch_channel",
+        globalCooldown: 0,
+        userCooldown: 5000,
+      };
+
+      // Durations are in milliseconds; adjust them when changing an animation.
+      const ANIMATIONS = {
+        "!autumn-leaves": ["autumn-leaves", 11000],
+        "!confetti-explosion": ["confetti-explosion", 6000],
+        "!confetti-rain": ["confetti-rain", 12000],
+        "!cyber-glitch": ["cyber-glitch-screen", 2000],
+        "!pewpew": ["cyberpunk-pew-pew", 5000],
+        "!fireworks": ["fireworks", 10000],
+        "!gifts": ["gifts-rain", 10000],
+        "!hellfire": ["hellfire-candles", 5000],
+        "!scream": ["horror-screen-tear", 8500],
+        "!meteor-shower": ["meteor-shower", 10000],
+        "!party-laser": ["party-lights-laser", 11500],
+        "!party-spotlights": ["party-lights-spotlights", 7500],
+        "!sakura-storm": ["sakura-petal-storm", 7500],
+        "!snowfall": ["snowfall", 8500],
+        "!spreadlove": ["spread-love-rainbow", 5500],
+        "!starry-sky": ["starry-sky", 9500],
+        "!butterflies": ["swarm-of-butterflies", 12500],
+        "!torrential-rain": ["torrential-rain", 8000],
+      };
+      // Limit simultaneous effects to match the streaming computer.
+      const MAX_CONCURRENT = 3;
+      const MAX_PENDING = 50;
+      const pending = [];
+      let playing = 0;
+      const lastUserCommand = new Map();
+      let lastCommand = 0;
+
+      // Resolve server redirects before adding preview parameters.
+      async function previewUrl(path) {
+        const url = new URL(path, location.href);
+        if (url.protocol !== "file:") {
+          try {
+            const response = await fetch(url, { method: "HEAD" });
+            if (response.ok) {
+              url.href = response.url;
+              if (response.headers.get("X-Preview-Server") === "1") {
+                url.pathname = url.pathname.replace(/\.html$/, "");
+              }
+            }
+          } catch {
+            // Keep the original URL if the server does not support HEAD.
+          }
+        }
+        url.searchParams.set("preview", "1");
+        url.searchParams.set("queue", "1");
+        return url.href;
+      }
+
+      // Fill available slots in arrival order and release each finished source.
+      async function playNext() {
+        if (playing >= Math.max(1, MAX_CONCURRENT) || !pending.length) return;
+        playing++;
+        const [id, duration] = pending.shift();
+        const frame = document.createElement("iframe");
+        frame.title = "Animation";
+        frame.src = await previewUrl(`./${id}/${id}.html`);
+        let timer;
+        // A broken or unavailable resource must not block the queue forever.
+        const finish = () => {
+          clearTimeout(timer);
+          frame.remove();
+          playing--;
+          playNext();
+        };
+        frame.addEventListener(
+          "load",
+          () => {
+            clearTimeout(timer);
+            timer = setTimeout(finish, duration);
+          },
+          { once: true },
+        );
+        timer = setTimeout(finish, 15000);
+        document.body.appendChild(frame);
+        playNext();
+      }
+
+      // Keep accepted requests in arrival order and bound memory during floods.
+      function enqueue(command) {
+        const animation = ANIMATIONS[command];
+        if (!animation || pending.length >= MAX_PENDING) return;
+        pending.push(animation);
+        playNext();
+      }
+
+      {
+        ComfyJS.onCommand = (user, command) => {
+          const name = `!${command}`.toLowerCase();
+          if (!ANIMATIONS[name]) return;
+          const now = Date.now();
+          const key = `${user.toLowerCase()}:${name}`;
+          if (
+            now - lastCommand < TWITCH.globalCooldown ||
+            now - (lastUserCommand.get(key) || 0) < TWITCH.userCooldown
+          )
+            return;
+          lastCommand = now;
+          lastUserCommand.set(key, now);
+          // Expire old user entries so the cooldown table cannot grow forever.
+          for (const [entry, timestamp] of lastUserCommand) {
+            if (now - timestamp >= TWITCH.userCooldown)
+              lastUserCommand.delete(entry);
+          }
+          enqueue(name);
+        };
+        ComfyJS.Init(TWITCH.channel);
+      }
+    </script>
+  </body>
+</html>

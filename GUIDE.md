@@ -27,10 +27,10 @@ The overlay is transparent; only the animation is visible over sources beneath i
 
 Use either of these approaches:
 
-- Open `dist/index.html`, select the animation, and click **Play animation**.
+- Run `npm start`, open `http://localhost:3000/`, select the animation, and click **Play animation**. You can also open `dist/index.html` directly.
 - In OBS, temporarily append `?preview=1` to a URL-based source to trigger it once. For a local-file source, use the demo for this one-time preview, then restore the source to the HTML file.
 
-The demo is a local preview only. It does not send Twitch chat commands. Most effects appear when triggered; Evil Pumpkin and Hellfire Candles also run automatically by default. Their `CONFIG.md` files explain how to change that behavior.
+A URL containing `?preview=1` starts the animation once without connecting to Twitch. The queue uses the same preview mode internally, while a normal source URL connects to Twitch. The demo is a local preview only. Click **Play animation** repeatedly to layer up to three effects; each preview is removed after 15 seconds. Click **Clear preview** to remove them immediately. It does not send Twitch chat commands or reproduce the queue timing. Most effects appear when triggered; Hellfire Candles also runs automatically by default. Its `CONFIG.md` explains how to change that behavior.
 
 ## 4. Enable a Twitch command (optional)
 
@@ -38,7 +38,6 @@ Each animation has this object in its HTML file:
 
 ```js
 const TWITCH = {
-  enabled: false,
   channel: "your_twitch_channel",
   command: "!confetti-explosion",
   globalCooldown: 500,
@@ -46,12 +45,11 @@ const TWITCH = {
 };
 ```
 
-Set `enabled` to `true`, replace `channel` with the channel name without `@`, and keep or change `command`. Cooldowns are in milliseconds: `globalCooldown` spaces animations apart, and `userCooldown` prevents one person from repeatedly using the same command.
+Replace `channel` with the channel name without `@`, and keep or change `command`. Twitch connects automatically when the source loads. Cooldowns are in milliseconds: `globalCooldown` spaces animations apart, and `userCooldown` prevents one person from repeatedly using the same command.
 Restart or refresh the OBS Browser source after saving.
 
 ```js
 const TWITCH = {
-  enabled: true,
   channel: "your_twitch_channel",
   command: "!celebrate",
   globalCooldown: 500,
@@ -61,15 +59,23 @@ const TWITCH = {
 
 The command is case-insensitive. It must start with `!` and should be unique among the Browser sources connected to the same channel. These sources use ComfyJS to listen to public chat; do not put a Twitch password, OAuth token, or other secret in the HTML file.
 
+## Queue several animations in one OBS source
+
+To play chat commands with a limited number of effects at once, use `src/animation-queue.html` as a **single** Browser source in OBS. Remove or disable the separate animation sources from the scene to avoid playing them twice. Edit the `TWITCH` object in `src/animation-queue.html`: replace `your_twitch_channel` with your channel name. Refresh the source after saving. Keep the repository folders together, because the queue loads each source from `src/`.
+
+The `ANIMATIONS` table maps each chat command to an animation folder and a playback time in milliseconds. Change a command in this table to customize it for the queue; the individual source's `TWITCH` settings are used only when that source runs independently. Animation `CONFIG` settings still apply. Adjust the playback time if you change an effect's duration or particle settings: the queue unloads the animation at the end of that time, including continuously running effects such as Hellfire Candles, which is temporary when used in the queue.
+
+The queue plays up to three animations simultaneously by default and accepts up to 50 waiting requests. When all slots are occupied, requests wait in arrival order. Change `MAX_CONCURRENT` in `src/animation-queue.html` to `2` if your computer needs a lighter load, or to `1` for strictly sequential playback. Its `globalCooldown` defaults to zero so different commands can be queued together; `userCooldown` limits repeated uses of the same command by one person. Additional requests are ignored while the queue is full. Sources load as slots become available, so an unavailable CDN may delay or prevent an effect from appearing. The queue advances if a source does not finish loading within 15 seconds.
+
 ## 5. Use channel-point rewards
 
 Channel-point redemptions are not normal chat commands. Configure a bot or automation you trust to post the animation's command in chat when the reward is redeemed. Keep credentials in that bot or automation tool, never in the animation source.
 
 ## Troubleshooting
 
-| Problem                                     | Check                                                                                                                      |
-| ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| Nothing appears                             | Confirm the Browser source is above the sources it should overlay and its dimensions match the scene.                      |
-| The effect is opaque                        | Clear OBS **Custom CSS** and use the supplied HTML file unchanged outside its `CONFIG` and `TWITCH` objects.               |
-| A chat command does nothing                 | Confirm `enabled: true`, the channel has no `@`, the command matches exactly, and refresh the Browser source after saving. |
-| The animation or Twitch trigger cannot load | Confirm OBS can reach the internet; the sources load ComfyJS and some effect libraries from CDNs.                          |
+| Problem                                     | Check                                                                                                                    |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Nothing appears                             | Confirm the Browser source is above the sources it should overlay and its dimensions match the scene.                    |
+| The effect is opaque                        | Clear OBS **Custom CSS** and use the supplied HTML file unchanged outside its `CONFIG` and `TWITCH` objects.             |
+| A chat command does nothing                 | Confirm the channel is configured without `@`, the command matches exactly, and refresh the Browser source after saving. |
+| The animation or Twitch trigger cannot load | Confirm OBS can reach the internet; the sources load ComfyJS and some effect libraries from CDNs.                        |

@@ -9,7 +9,10 @@
   <body>
     <main class="shell">
       <h1>Twitch Trigger Overlay Animations</h1>
-      <p>Choose a source, then play it to see the animation locally.</p>
+      <p>
+        Choose an animation and play it locally. Play different animations to
+        preview them together.
+      </p>
 
       <div class="controls">
         <select id="animation" aria-label="Animation">
@@ -27,9 +30,6 @@
           </option>
           <option value="../src/cyberpunk-pew-pew/cyberpunk-pew-pew.html">
             Cyberpunk Pew Pew
-          </option>
-          <option value="../src/evil-pumpkin/evil-pumpkin.html">
-            Evil Pumpkin
           </option>
           <option value="../src/fireworks/fireworks.html">Fireworks</option>
           <option value="../src/gifts-rain/gifts-rain.html">Gifts Rain</option>
@@ -53,6 +53,7 @@
           <option value="../src/sakura-petal-storm/sakura-petal-storm.html">
             Sakura Petal Storm
           </option>
+          <option value="../src/snowfall/snowfall.html">Snowfall</option>
           <option value="../src/spread-love-rainbow/spread-love-rainbow.html">
             Spread Love Rainbow
           </option>
@@ -63,27 +64,53 @@
           <option value="../src/torrential-rain/torrential-rain.html">
             Torrential Rain
           </option>
-          <option value="../src/underwater/underwater.html">Underwater</option>
         </select>
         <button id="play" type="button">Play animation</button>
+        <button id="clear" type="button">Clear preview</button>
       </div>
 
-      <iframe
-        id="iframe-container"
-        title="Animation preview"
-        src="../src/confetti-explosion/confetti-explosion.html"
-      ></iframe>
+      <div id="preview-stage" aria-label="Animation preview"></div>
     </main>
 
     <script>
       const select = document.querySelector("#animation");
-      const container = document.querySelector("#iframe-container");
+      const stage = document.querySelector("#preview-stage");
+      const maxConcurrent = 3;
+      const previewDuration = 15000;
 
-      document.querySelector("#play").addEventListener("click", () => {
-        container.src = `${select.value}?preview=${Date.now()}`;
+      // Resolve server redirects before adding preview parameters.
+      async function previewUrl(path) {
+        const url = new URL(path, location.href);
+        if (url.protocol !== "file:") {
+          try {
+            const response = await fetch(url, { method: "HEAD" });
+            if (response.ok) {
+              url.href = response.url;
+              if (response.headers.get("X-Preview-Server") === "1") {
+                url.pathname = url.pathname.replace(/\.html$/, "");
+              }
+            }
+          } catch {
+            // Keep the original URL if the server does not support HEAD.
+          }
+        }
+        url.searchParams.set("preview", "1");
+        url.searchParams.set("queue", "1");
+        return url.href;
+      }
+
+      document.querySelector("#play").addEventListener("click", async () => {
+        if (stage.children.length >= maxConcurrent) {
+          stage.firstElementChild.remove();
+        }
+        const frame = document.createElement("iframe");
+        frame.title = `${select.selectedOptions[0].textContent.trim()} preview`;
+        stage.append(frame);
+        frame.src = await previewUrl(select.value);
+        setTimeout(() => frame.remove(), previewDuration);
       });
-      select.addEventListener("change", () => {
-        container.src = select.value;
+      document.querySelector("#clear").addEventListener("click", () => {
+        stage.replaceChildren();
       });
     </script>
   </body>

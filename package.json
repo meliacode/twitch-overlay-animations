@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "start": "npx serve .",
+    "start": "node scripts/preview-server.mjs",
     "format": "prettier --write \"src/**/*.html\" \"dist/**/*.html\" \"dist/**/*.css\" \"scripts/**/*.mjs\" \"*.md\" \".codex/**/*.md\" \".agents/**/*.md\" \".agents/**/*.yaml\"",
     "format:check": "prettier --check \"src/**/*.html\" \"dist/**/*.html\" \"dist/**/*.css\" \"scripts/**/*.mjs\" \"*.md\" \".codex/**/*.md\" \".agents/**/*.md\" \".agents/**/*.yaml\"",
     "check:contract": "node scripts/validate-animation.mjs",
